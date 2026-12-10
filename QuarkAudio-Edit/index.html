@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuarkAudio-Edit: Text-Guided Audio Editing with Retrieval-Augmented Atomic Planning and Progressive Reinforcement Learning</title>
+<meta name="description" content="Compare source audio, QuarkAudio-Edit outputs, and baselines in a synchronized listening demo for text-guided audio editing." />
+
+<!-- Open Graph / Twitter Card -->
+<meta property="og:type"        content="website" />
+<meta property="og:title"       content="QuarkAudio-Edit: Text-Guided Audio Editing with Retrieval-Augmented Atomic Planning and Progressive Reinforcement Learning" />
+<meta property="og:description" content="A unified framework for sound-event editing, word-level speech editing, and text-to-audio generation with a hybrid planner over six atomic operations, a 550K+ RAG index, and progressive GRPO reinforcement learning." />
+<meta property="og:image"       content="assets/images/intro_renew_v5.png" />
+<meta name="twitter:card"       content="summary_large_image" />
+<meta name="twitter:title"      content="QuarkAudio-Edit: Retrieval-Augmented Atomic Planning + Progressive RL" />
+<meta name="twitter:description" content="Unified audio and speech editing with hybrid atomic planning, RAG retrieval, MMDiT execution and progressive GRPO." />
+<meta name="twitter:image"      content="assets/images/intro_renew_v5.png" />
+<link rel="icon" type="image/png" href="assets/images/favicon.png" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+<link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="sticky-nav" aria-label="Project navigation">
+  <div class="container">
+    <a class="project-brand" href="#top">
+      <span class="project-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      QuarkAudio-Edit
+    </a>
+    <div class="nav-links">
+      <a href="#demos">Listen</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#failures">Limitations</a>
+      <a href="#citation">Citation</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+<header class="hero" id="top">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="paper-status">Research demo <span aria-hidden="true">·</span> Anonymous submission</p>
+      <h1 class="title">QuarkAudio-Edit<span class="paper-title">Text-Guided Audio Editing with Retrieval-Augmented Atomic Planning and Progressive Reinforcement Learning</span></h1>
+      <p class="hero-summary">Give the system an audio clip and an instruction. QuarkAudio-Edit plans the edit as a sequence of atomic operations, then executes each step with a diffusion editor.</p>
+      <div class="hero-buttons">
+        <a href="#demos" class="btn btn-primary"><span aria-hidden="true">▶</span> Explore the audio</a>
+        <a href="#abstract" class="btn btn-secondary">Read the abstract <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+    <aside class="hero-result" aria-label="Selected quantitative result">
+      <p class="hero-result-label">Complex audio editing</p>
+      <p class="hero-result-value">3.27 <span>FAD ↓</span></p>
+      <div class="hero-result-comparison"><span>QuarkAudio-Edit</span><span>SmartDJ 4.15</span></div>
+      <p class="hero-result-context">500 declarative editing instructions</p>
+      <a href="#complex-results">See the evaluation <span aria-hidden="true">↗</span></a>
+    </aside>
+  </div>
+</header>
+
+<section id="demos" class="listening-section" aria-labelledby="listening-title">
+  <div class="container">
+    <div class="listening-heading">
+      <div>
+        <h2 id="listening-title">Listening room</h2>
+        <p>Compare the source and edited audio for the same instruction.</p>
+      </div>
+      <a href="#more-audio">More audio examples <span aria-hidden="true">↓</span></a>
+    </div>
+    <noscript><p class="table-note">Enable JavaScript to use the listening room. Text-to-audio examples and paper materials are available below.</p></noscript>
+    <div class="listening-desk" id="listening-desk" hidden>
+      <aside class="sample-library" aria-label="Audio examples">
+        <h3>Examples</h3>
+        <div class="sample-list" id="sample-list"></div>
+        <div class="mobile-example-picker">
+          <label for="mobile-example">Example</label>
+          <select id="mobile-example"></select>
+        </div>
+      </aside>
+      <div class="sample-detail">
+        <div class="sample-header">
+          <div>
+            <p id="sample-category" class="sample-category"></p>
+            <h3 id="sample-title"></h3>
+          </div>
+          <button id="copy-example" class="desk-button" type="button">Copy link</button>
+        </div>
+        <blockquote id="sample-instruction" class="sample-instruction"></blockquote>
+        <div class="compare-toolbar">
+          <label for="compare-output">Compare source with</label>
+          <select id="compare-output"></select>
+        </div>
+        <div class="compare-tracks">
+          <div class="compare-track" data-track="source">
+            <button class="track-play" type="button" aria-label="Play source"><span aria-hidden="true">▶</span></button>
+            <span class="track-name">Source audio</span>
+            <canvas class="track-waveform" aria-hidden="true"></canvas>
+            <span class="track-duration"></span>
+          </div>
+          <div class="compare-track" data-track="output">
+            <button class="track-play" type="button" aria-label="Play output"><span aria-hidden="true">▶</span></button>
+            <span class="track-name" id="output-label">QuarkAudio-Edit</span>
+            <canvas class="track-waveform" aria-hidden="true"></canvas>
+            <span class="track-duration"></span>
+          </div>
+        </div>
+        <div class="timeline-controls">
+          <span id="position-clock" aria-hidden="true">0:00.0</span>
+          <input id="compare-position" type="range" min="0" max="0" value="0" step="0.1" aria-label="Shared playback position" disabled />
+          <span id="timeline-end" aria-hidden="true">0:00.0</span>
+        </div>
+        <p class="timeline-hint">Switch tracks to compare at the same elapsed time.</p>
+        <p class="listening-status" id="listening-status" role="status"></p>
+        <audio id="compare-player" preload="none"></audio>
+        <details id="sample-plan" class="sample-plan">
+          <summary>Atomic edit plan</summary>
+          <ol id="plan-steps"></ol>
+          <p id="plan-notes"></p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABSTRACT ============ -->
+<section id="abstract" class="section">
+  <div class="container">
+    <h2 class="section-title">Abstract</h2>
+    <div class="abstract-box">
+      <p>
+        Text-guided audio editing aims to modify input audio according to natural-language instructions.
+        Existing systems often support limited operation types and struggle with free-form instructions involving multi-step edits.
+        We present <strong>QuarkAudio-Edit</strong>, a unified framework that supports multi-step edits by decoupling atomic planning from diffusion-based signal editing.
+        The hybrid planner maps free-form instructions to atomic steps drawn from six operation types, using either direct template retrieval or model-based chain-of-thought (CoT) reasoning.
+        The Multimodal Diffusion Transformer (MMDiT) editor then executes the resulting plan via conditional diffusion while preserving non-target content.
+        The framework is trained on data from multi-source synthesis pipelines and further refined through progressive reinforcement learning over planning quality and acoustic fidelity.
+        Beyond sound-event editing, the same architecture also supports word-level speech editing and standalone text-to-audio generation.
+        On our complex declarative editing test set, QuarkAudio-Edit reduces Fr&eacute;chet Audio Distance (FAD) by 21.2% over the strong baseline SmartDJ (3.27 vs. 4.15), and achieves the best human-rated relevance and content preservation scores.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="overview" class="section section-alt">
+  <div class="container">
+    <h2 class="section-title">Overview</h2>
+    <div class="overview-grid">
+      <div class="overview-text">
+        <p>
+          <strong>QuarkAudio-Edit</strong> addresses four limitations of existing text-guided audio editing (TAE) systems:
+          uneven support for attribute-level controls (loudness, speed) and temporal ordering,
+          inability to interpret declarative high-level instructions,
+          absence of structured atomic planning with explicit CoT traces,
+          and the lack of quality-aware reinforcement learning for planning and editing.
+        </p>
+        <p>
+          Given a declarative instruction such as
+          <em>&ldquo;Turn this recording of birds chirping over traffic noise into a rainy evening caf&eacute; scene&rdquo;</em>, the
+          hybrid planner decomposes it into a sequence of interpretable atomic
+          operations from the set
+          <code>{Add, Remove, Replace, Speed, Loudness, Order}</code>
+          &mdash; either by direct template retrieval (cosine similarity &ge; &tau; = 0.6 over a 550K+ index)
+          or by model-based CoT reasoning &mdash;
+          which the MMDiT diffusion editor executes sequentially on the source audio.
+        </p>
+
+        <ul class="feature-list">
+          <li><i class="bi bi-check-circle-fill"></i> <strong>6 atomic operations</strong> &mdash; spanning event, attribute, and temporal dimensions</li>
+          <li><i class="bi bi-check-circle-fill"></i> <strong>Hybrid planning</strong> &mdash; direct retrieval over a 550K+ RAG index, or CoT reasoning</li>
+          <li><i class="bi bi-check-circle-fill"></i> <strong>Two-stage progressive GRPO</strong> &mdash; planning quality then acoustic fidelity</li>
+          <li><i class="bi bi-check-circle-fill"></i> <strong>One architecture, three tasks</strong> &mdash; sound-event editing, word-level speech editing, and text-to-audio generation</li>
+        </ul>
+      </div>
+      <div class="overview-figure">
+        <img src="assets/images/intro_renew_v5.png"
+             alt="QuarkAudio-Edit editing scope and atomic operations"
+             loading="lazy"
+             onerror="handleImageError(this, 'Figure 1 &middot; Editing Scope and Atomic Operations')" />
+        <p class="figure-caption">
+          <strong>Figure 1.</strong> QuarkAudio-Edit supports six atomic operations for sound-event editing and speech editing.
+          It decomposes free-form instructions (e.g., &ldquo;replace rain with guitar&rdquo;) into verifiable steps,
+          preserving non-target content (cat meow).
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HIGHLIGHT STATS ============ -->
+<section class="stats-section">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">6</div>
+        <div class="stat-label">Atomic Operations</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">500K+</div>
+        <div class="stat-label">Training Triplets / Epoch</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">550K+</div>
+        <div class="stat-label">RAG Index Entries</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">21.2%</div>
+        <div class="stat-label">FAD Reduction (vs. SmartDJ)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">0.241</div>
+        <div class="stat-label">CLAP Similarity (Best)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">20</div>
+        <div class="stat-label">Denoising Steps (5&times; fewer than UNISON)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section id="method" class="section">
+  <div class="container">
+    <h2 class="section-title">Method</h2>
+    <p class="section-lead">
+      A decoupled Planner&ndash;Editor architecture that separates <em>what</em> to edit
+      (high-level reasoning) from <em>how</em> to edit (signal-level synthesis).
+      <a href="#reasoning">See how the planner chooses a route.</a>
+    </p>
+
+    <div class="method-figure">
+      <img src="assets/images/QuarkAudio_edit_pipeline_0725.png"
+           alt="QuarkAudio-Edit architecture overview"
+           loading="lazy"
+           onerror="handleImageError(this, 'Figure 2 &middot; Architecture Overview')" />
+      <p class="figure-caption">
+        <strong>Figure 2.</strong> Architecture of QuarkAudio-Edit.
+        The hybrid planner decomposes the declarative instruction into atomic steps,
+        either by retrieval or model-based reasoning, while the MMDiT editor executes them sequentially.
+        The Planner and Editor modules are trained separately and the former is optimized by the LoRA technique.
+      </p>
+    </div>
+
+    <div class="method-cards">
+      <div class="method-card">
+        <div class="method-icon"><i class="bi bi-database-fill-gear"></i></div>
+        <h3>Data Synthesis Pipeline</h3>
+        <p>Three complementary methods produce over <strong>500,000 triplets</strong>
+           (150K offline plus ~350K composed online per epoch):
+           Prompt-to-Prompt synthesis, deterministic signal-level edits,
+           and online composition from AudioSet and VGG-Sound, plus ~50K CoT instruction&ndash;decomposition pairs.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-icon"><i class="bi bi-lightbulb-fill"></i></div>
+        <h3>Hybrid RAPT Planner</h3>
+        <p>Direct template retrieval over a <strong>550K+ FAISS HNSW index</strong>
+           (Qwen3-Embedding-0.6B, 1024-d, &lt;50 ms): if cosine similarity &ge; &tau; = 0.6 the matched
+           atomic sequence is returned directly; otherwise a Qwen2-Audio-7B-Instruct planner
+           (LoRA r=64, ~38M trainable) performs model-based CoT reasoning.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-icon"><i class="bi bi-soundwave"></i></div>
+        <h3>MMDiT Editor</h3>
+        <p>Multimodal diffusion transformer initialized from Stable Audio Open with v-prediction.
+           A frozen Qwen2-Audio encoder provides conditioning; the source latent (64-d @ 21.5 Hz)
+           is channel-concatenated at every denoising step for faithful non-target preservation.
+           Inference uses 20 steps with CFG scale 5.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-icon"><i class="bi bi-arrow-repeat"></i></div>
+        <h3>Progressive GRPO</h3>
+        <p>Two-stage reinforcement learning (G = 4): Stage 1 optimizes the CoT planner with multi-rule rewards
+           (&lambda;<sub>s</sub>=0.4, &lambda;<sub>v</sub>=0.3, &lambda;<sub>c</sub>=0.2, &lambda;<sub>e</sub>=0.1);
+           Stage 2 optimizes the MMDiT editor with CLAP semantic and VGGish fidelity rewards,
+           progressively shifting weight from semantics (0.7&rarr;0.3) to fidelity (0.3&rarr;0.7).</p>
+      </div>
+    </div>
+
+    <div class="method-subfigures">
+      <div class="subfigure">
+        <img src="assets/images/QuarkAudio_edit_dataset_pipeline_0725.png"
+             alt="Quality-driven data curation pipeline and supported editing operations"
+             loading="lazy"
+             onerror="handleImageError(this, 'Figure 3 &middot; Data Curation Pipeline')" />
+        <p class="figure-caption"><strong>Figure 3.</strong> Overview of the quality-driven data curation
+          pipeline and supported editing operations. GPT-4o converts AudioCaps/WavCaps captions into structured
+          (input caption, edit instruction, output caption) triplets; Prompt-to-Prompt generation is optimized via
+          Bayesian parameter search with a composite CLAP + mel-spectrogram objective (&alpha; = 0.5, 50 trials per pair).</p>
+      </div>
+      <div class="subfigure">
+        <img src="assets/images/gpro_renew_0725.png"
+             alt="Progressive GRPO post-training pipeline"
+             loading="lazy"
+             onerror="handleImageError(this, 'Figure 4 &middot; Progressive GRPO')" />
+        <p class="figure-caption"><strong>Figure 4.</strong> Progressive GRPO post-training pipeline.
+          Stage 1 optimizes the CoT planner with multi-rule rewards; Stage 2 optimizes the MMDiT editor
+          with semantic and fidelity rewards.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUDIO DEMOS ============ -->
+<section id="more-audio" class="section">
+  <div class="container">
+    <h2 class="section-title">More audio examples</h2>
+
+    <!-- Tabs -->
+    <div class="tabs" role="group" aria-label="Additional audio examples">
+      <button class="tab-btn active" type="button" data-tab="t2a" aria-pressed="true" aria-controls="tab-t2a">Text-to-audio generation</button>
+      <button class="tab-btn" type="button" data-tab="speech" aria-pressed="false" aria-controls="tab-speech">External speech examples</button>
+    </div>
+
+    <!-- Tab: Speech -->
+    <div class="tab-panel" id="tab-speech" hidden>
+      <p class="section-lead">
+        These English and Chinese clips are from the <a href="https://voicecraft-x.github.io/">VoiceCraft-X project demo</a>.
+        See the <a href="#speech-results">RealEdit results</a> for the paper's quantitative speech-editing comparison.
+      </p>
+
+      <div class="gallery-tabs" role="group" aria-label="Language">
+        <button class="gallery-tab active" type="button" data-language="en" aria-pressed="true" aria-controls="speech-en">English</button>
+        <button class="gallery-tab" type="button" data-language="zh" aria-pressed="false" aria-controls="speech-zh">中文</button>
+      </div>
+
+      <!-- English samples -->
+      <div id="speech-en" class="speech-editing-content" role="region" aria-label="English speech comparison" tabindex="0">
+        <table class="speech-edit-table">
+          <thead>
+            <tr>
+                <th>Original Transcript</th>
+                <th>Edited Transcript</th>
+                <th>Original Audio</th>
+                <th>VoiceCraft-X Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>After all, who doesn't want to overcome new challenges and <s>achieve great heights</s>?</td>
+              <td>After all, who doesn't want to overcome new challenges and <mark>succeed beyond measure</mark>?</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_prompt_1.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_voicecraftx_1.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>He has also worked as a teacher, lecturer, critic and broadcaster.</td>
+              <td>He has also worked <mark>in various capacities</mark> as a teacher, lecturer, critic and broadcaster.</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_prompt_2.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_voicecraftx_2.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>Since work done is force times distance, mechanical power is <s>force times speed</s>.</td>
+              <td>Since work done is force times distance, mechanical power is <mark>the rate at which work is done</mark>.</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_prompt_12.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_voicecraftx_12.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>Her cousin is a former member of the House of Representatives in Japan.</td>
+              <td>Her cousin, <mark>who resides in Tokyo</mark>, is a former member of the House of Representatives in Japan.</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_prompt_7.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_voicecraftx_7.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>His heart has been affected by his anxiety, and he has another heart attack.</td>
+              <td>His heart has been affected by his anxiety, and he has another heart attack <mark>requiring immediate medical attention</mark>.</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_prompt_6.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/EN_voicecraftx_6.wav"></audio></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Chinese samples -->
+      <div id="speech-zh" class="speech-editing-content" role="region" aria-label="Chinese speech comparison" tabindex="0" lang="zh" hidden>
+        <table class="speech-edit-table">
+          <thead>
+            <tr>
+              <th>Original Transcript</th>
+              <th>Edited Transcript</th>
+              <th>Original Audio</th>
+              <th>VoiceCraft-X Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>照片中李弘基和张根硕两人站在中间，做<s>可爱咧嘴状</s>。</td>
+              <td>照片中李弘基和张根硕两人站在中间，做<mark>调皮的微笑</mark>。</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_prompt_1.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_voicecraftx_1.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>毒虫把毒品丢进马桶冲走，未料毒品又浮出水面，让警方逮个正着。</td>
+              <td>毒虫把毒品丢进马桶冲走，未料<mark>令人啼笑皆非的是</mark>，毒品又浮出水面，让警方逮个正着。</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_prompt_11.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_voicecraftx_11.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>在半决赛，美国女排<s>险胜</s>古巴闯入决赛，最终收获银牌。</td>
+              <td>在半决赛，美国女排<mark>经过苦战击败</mark>古巴闯入决赛，最终收获银牌。</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_prompt_3.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_voicecraftx_3.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>你可以学习一下中国跳棋或者军棋，这两个容易多了。</td>
+              <td>你可以<mark>试着</mark>学习一下中国跳棋或者军棋，这两个<mark>游戏的规则</mark>容易多了。</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_prompt_9.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_voicecraftx_9.wav"></audio></td>
+            </tr>
+            <tr>
+              <td>最便捷的方法，就是用纱窗将蚊子阻止在屋外。</td>
+              <td>最便捷的方法，就是用纱窗将<mark>那些烦人的</mark>蚊子阻止在屋外。</td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_prompt_10.wav"></audio></td>
+              <td><audio controls preload="none" src="assets/voicecraft-x/ZH_voicecraftx_10.wav"></audio></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab: T2A Generation -->
+    <div class="tab-panel active" id="tab-t2a">
+      <p class="section-lead" style="margin-bottom:18px;">
+        Text-to-Audio (T2A) generation results on the AudioCaps test set. The same MMDiT editor backbone
+        generates audio from scratch using only text prompts, without source conditioning. Our model achieves
+        the second-best average rank (2.8) among nine systems, matching UNISON on distributional fidelity
+        while using 5&times; fewer sampling steps (20 vs. 100).
+      </p>
+
+      <div class="demo-grid generation-grid">
+        <!-- T2A Sample 1 -->
+        <div class="demo-card" style="background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 12px; padding: 20px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+            <span class="op-tag op-add" style="font-size:0.75rem;">T2A</span>
+            <strong style="font-size:0.9rem;">Sample 1</strong>
+          </div>
+          <p style="font-size:0.85rem; color:var(--c-text-secondary); margin-bottom:12px; line-height:1.5;">
+              An aircraft motor is running and whirring is present, helicopter rotors slap rhythmically, and an adult male speaks in the background.
+          </p>
+          <audio controls preload="none" src="assets/T2A/01-gen_line122_audio_000121.wav" style="width:100%;"></audio>
+        </div>
+
+        <!-- T2A Sample 2 -->
+        <div class="demo-card" style="background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 12px; padding: 20px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+            <span class="op-tag op-add" style="font-size:0.75rem;">T2A</span>
+            <strong style="font-size:0.9rem;">Sample 2</strong>
+          </div>
+          <p style="font-size:0.85rem; color:var(--c-text-secondary); margin-bottom:12px; line-height:1.5;">
+            "A man yelling followed by an infant crying then a woman shouting as a crowd of people talk and laugh"
+          </p>
+          <audio controls preload="none" src="assets/T2A/02-gen_line140_audio_000139.wav" style="width:100%;"></audio>
+        </div>
+
+        <!-- T2A Sample 3 -->
+        <div class="demo-card" style="background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 12px; padding: 20px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+            <span class="op-tag op-add" style="font-size:0.75rem;">T2A</span>
+            <strong style="font-size:0.9rem;">Sample 3</strong>
+          </div>
+          <p style="font-size:0.85rem; color:var(--c-text-secondary); margin-bottom:12px; line-height:1.5;">
+            "A man speaks as birds chirp and dogs bark"
+          </p>
+          <audio controls preload="none" src="assets/T2A/03-audio_000005.wav" style="width:100%;"></audio>
+        </div>
+
+        <!-- T2A Sample 4 -->
+        <div class="demo-card" style="background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 12px; padding: 20px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+            <span class="op-tag op-add" style="font-size:0.75rem;">T2A</span>
+            <strong style="font-size:0.9rem;">Sample 4</strong>
+          </div>
+          <p style="font-size:0.85rem; color:var(--c-text-secondary); margin-bottom:12px; line-height:1.5;">
+            "Pigeons cooing as air lightly hisses in the background followed by a camera muffling"
+          </p>
+          <audio controls preload="none" src="assets/T2A/04-audio_000083.wav" style="width:100%;"></audio>
+        </div>
+
+        <!-- T2A Sample 5 -->
+        <div class="demo-card" style="background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 12px; padding: 20px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+            <span class="op-tag op-add" style="font-size:0.75rem;">T2A</span>
+            <strong style="font-size:0.9rem;">Sample 5</strong>
+          </div>
+          <p style="font-size:0.85rem; color:var(--c-text-secondary); margin-bottom:12px; line-height:1.5;">
+            "Crumpling paper noise with female speech"
+          </p>
+          <audio controls preload="none" src="assets/T2A/05-audio_000056.wav" style="width:100%;"></audio>
+        </div>
+      </div>
+
+      <p class="table-note" style="margin-top:20px;">
+        All samples generated with 20 denoising steps and CFG scale 5. The MMDiT editor uses v-prediction
+        initialized from Stable Audio Open, with a frozen Qwen2-Audio encoder for text conditioning.
+        See Table 1 in the Results section for full quantitative comparison on AudioCaps (881 clips).
+      </p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ REASONING VISUALIZATION ============ -->
+<section id="reasoning" class="section section-alt">
+  <div class="container">
+    <h2 class="section-title">Hybrid Planning: Retrieval + Chain-of-Thought Reasoning</h2>
+    <p class="section-lead">
+      The hybrid planner first searches a 550K+ FAISS index of instruction&ndash;plan pairs.
+      If the maximum cosine similarity reaches &tau; = 0.6, the matched atomic sequence is returned directly;
+      otherwise the Qwen2-Audio-based planner performs model-based CoT reasoning over the source audio and instruction.
+    </p>
+
+    <div class="planning-routes">
+      <article>
+        <h3>Direct retrieval</h3>
+        <p>At cosine similarity ≥ 0.6, reuse the highest-scoring instruction's atomic plan.</p>
+      </article>
+      <article>
+        <h3>Model-based planning</h3>
+        <p>Below the threshold, the planner uses the source audio and instruction to produce an ordered edit plan.</p>
+      </article>
+    </div>
+    <p class="planning-link"><a href="#demos">Explore the plans alongside the audio examples <span aria-hidden="true">↗</span></a></p>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section id="results" class="section section-alt">
+  <div class="container">
+    <h2 class="section-title">Experimental Results</h2>
+      <p class="section-lead">
+      QuarkAudio-Edit is evaluated on 3,000 single-step editing triplets from a held-out AudioCaps test split
+      and 500 declarative complex instructions. The complex-editing table reports inference time per 10-second clip on one A100 GPU.
+    </p>
+
+    <!-- Table 1: Text-to-Audio Generation -->
+    <h3 class="subsection-title">Text-to-Audio Generation (AudioCaps Test Set)</h3>
+    <p class="table-note">
+      Pure text-to-audio synthesis on AudioCaps (881 clips) without source conditioning.
+      GT reference: CLAP = 0.526, IS = 11.25. Avg. Rank averages the per-metric ranks.
+      Our editor attains the second-best average rank (2.8) among nine systems, matching UNISON on distributional
+      fidelity while using 5&times; fewer sampling steps (20 vs. 100) and surpassing it in text&ndash;audio alignment
+      (CLAP 0.488 vs. 0.467).
+    </p>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>FAD &darr;</th><th>FD &darr;</th><th>KL &darr;</th>
+            <th>IS &uarr;</th><th>CLAP &uarr;</th><th>Avg. Rank &darr;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>AudioLDM 2-Large</td><td>3.097</td><td>29.68</td><td>1.490</td><td>7.98</td><td>0.452</td><td>6.0</td></tr>
+          <tr><td>Tango</td><td>1.846</td><td>24.52</td><td><strong>1.305</strong></td><td>7.45</td><td><strong>0.498</strong></td><td>3.6</td></tr>
+          <tr><td>Stable Audio Open</td><td>10.83</td><td>52.03</td><td>3.049</td><td>6.13</td><td>0.203</td><td>8.8</td></tr>
+          <tr><td>Make-An-Audio</td><td>2.142</td><td>20.14</td><td>1.597</td><td>10.02</td><td>0.441</td><td>5.1</td></tr>
+          <tr><td>Audio-Omni</td><td>2.535</td><td>31.42</td><td>1.337</td><td>9.55</td><td>0.486</td><td>4.6</td></tr>
+          <tr><td>MMAudio-L</td><td>5.893</td><td>16.53</td><td>1.421</td><td>11.98</td><td>0.441</td><td>4.5</td></tr>
+          <tr><td>UniSonate</td><td>4.210</td><td>30.21</td><td>2.440</td><td>8.22</td><td>&mdash;</td><td>7.0</td></tr>
+          <tr><td>UNISON</td><td><strong>1.756</strong></td><td><strong>15.82</strong></td><td>1.455</td><td><strong>12.04</strong></td><td>0.467</td><td><strong>2.2</strong></td></tr>
+          <tr class="ours-row">
+            <td><strong>QuarkAudio-Edit</strong></td>
+            <td>1.822</td><td>16.45</td><td>1.472</td><td>10.58</td><td>0.488</td><td>2.8</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table 2: Overall Comparison -->
+    <h3 class="subsection-title" id="complex-results">Overall Comparison on Declarative Complex Instructions</h3>
+    <p class="table-note">
+      500 declarative complex instructions. &ldquo;w/o ALM&rdquo; denotes systems without an audio language model for decomposition.
+      Inference time is per 10 s sample on a single A100 GPU. Steps: denoising steps (NFE for diffusion models).
+    </p>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Framework</th><th>Model</th><th>Inf.&thinsp;(s) &darr;</th><th>Steps &darr;</th>
+            <th>LSD &darr;</th><th>FAD &darr;</th><th>FD &darr;</th>
+            <th>KL &darr;</th><th>IS &uarr;</th><th>CLAP &uarr;</th>
+            <th>R-MOS &uarr;</th><th>F-MOS &uarr;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>w/o ALM</td><td>AudioEditor</td><td>42.51</td><td>200</td><td>2.14</td><td>5.26</td><td>62.38</td><td>3.41</td><td>3.08</td><td>0.112</td><td>2.71<small>&pm;0.89</small></td><td>2.85<small>&pm;0.94</small></td></tr>
+          <tr><td rowspan="7">w/ ALM</td><td>MMEdit</td><td>19.28</td><td>100</td><td>2.23</td><td>5.58</td><td>58.92</td><td>3.52</td><td>2.96</td><td>0.105</td><td>2.95<small>&pm;0.85</small></td><td>3.32<small>&pm;0.82</small></td></tr>
+          <tr><td>SAO-Instruct</td><td>18.58</td><td>50</td><td>1.89</td><td>4.73</td><td>55.14</td><td>3.18</td><td>3.45</td><td>0.148</td><td>3.11<small>&pm;0.79</small></td><td>3.58<small>&pm;0.76</small></td></tr>
+          <tr><td>SmartDJ</td><td><strong>8.62</strong></td><td>50</td><td>1.72</td><td>4.15</td><td>48.36</td><td>2.87</td><td>3.82</td><td>0.175</td><td>3.23<small>&pm;0.74</small></td><td>3.75<small>&pm;0.71</small></td></tr>
+          <tr class="ours-row"><td><strong>QuarkAudio-Edit</strong></td><td>9.85</td><td><strong>20</strong></td><td><strong>1.38</strong></td><td><strong>3.27</strong></td><td><strong>35.41</strong></td><td><strong>2.18</strong></td><td><strong>4.32</strong></td><td><strong>0.241</strong></td><td><strong>3.53</strong><small>&pm;0.65</small></td><td><strong>3.98</strong><small>&pm;0.58</small></td></tr>
+          <tr><td>&emsp;w/o RAG</td><td>9.72</td><td>20</td><td>1.51</td><td>3.59</td><td>38.28</td><td>2.42</td><td>4.16</td><td>0.225</td><td>3.42<small>&pm;0.68</small></td><td>3.86<small>&pm;0.62</small></td></tr>
+          <tr><td>&emsp;w/o CoT</td><td>8.25</td><td>20</td><td>1.62</td><td>3.89</td><td>41.28</td><td>2.61</td><td>4.05</td><td>0.212</td><td>3.24<small>&pm;0.76</small></td><td>3.61<small>&pm;0.74</small></td></tr>
+          <tr><td>&emsp;w/o PRL</td><td>8.25</td><td>20</td><td>1.79</td><td>4.48</td><td>46.73</td><td>2.85</td><td>3.89</td><td>0.186</td><td>3.12<small>&pm;0.81</small></td><td>3.42<small>&pm;0.79</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">
+      Compared to SmartDJ, QuarkAudio-Edit reduces FAD by 21.2% (3.27 vs. 4.15) and FD by 26.8% (35.41 vs. 48.36),
+      while improving CLAP by 37.7% (0.241 vs. 0.175) and running 1.9&times; faster than SAO-Instruct in only 20 steps.
+    </p>
+
+    <!-- Per-operation FAD -->
+    <h3 class="subsection-title">Per-Operation Comparison (FAD &darr;)</h3>
+    <p class="table-note">
+      Per-operation FAD across the six atomic editing operations on 3,000 single-step samples. Lower is better.
+      QuarkAudio-Edit outperforms all baselines across all operations, with large gains on
+      <strong>Order</strong> (FAD 2.886 vs. MMEdit 10.08, &minus;71.4%) and <strong>Loudness</strong>
+      (3.094 vs. SmartDJ 4.256, &minus;27.3%). The 6-task model maintains comparable performance
+      (&lt;2% degradation) with the 2-task variant, confirming that the six atomic categories compose
+      without mutual interference.
+    </p>
+    <div class="method-figure">
+      <img src="assets/images/per_operation_fad.png"
+           alt="Per-operation FAD comparison across six atomic editing operations"
+           loading="lazy"
+           onerror="handleImageError(this, 'Figure 5 &middot; Per-Operation FAD Comparison')" />
+      <p class="figure-caption">
+        <strong>Figure 5.</strong> Per-operation FAD comparison across six atomic editing operations. Lower is better.
+      </p>
+    </div>
+
+
+    <!-- Progressive RL Ablation -->
+    <h3 class="subsection-title">Ablation on the Progressive RL Schedule</h3>
+    <p class="table-note">
+      Ablation on the Progressive RL schedule (500 complex instructions).
+      <strong>S1</strong> optimizes CoT reasoning; <strong>S2</strong> optimizes audio fidelity.
+      The progressive schedule (FAD 3.27) clearly outperforms simultaneous joint training (FAD 4.02),
+      confirming that stabilizing CoT reasoning before fidelity optimization prevents gradient conflict.
+    </p>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Schedule</th>
+            <th>LSD &darr;</th><th>FAD &darr;</th><th>FD &darr;</th>
+            <th>KL &darr;</th><th>IS &uarr;</th><th>CLAP &uarr;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>S1 only</td><td>1.74</td><td>4.25</td><td>44.26</td><td>2.78</td><td>3.96</td><td>0.192</td></tr>
+          <tr><td>S2 only</td><td>1.76</td><td>4.12</td><td>43.25</td><td>2.82</td><td>3.85</td><td>0.198</td></tr>
+          <tr><td>Joint (simultaneous)</td><td>1.65</td><td>4.02</td><td>42.56</td><td>2.71</td><td>3.52</td><td>0.215</td></tr>
+          <tr class="ours-row">
+            <td><strong>Progressive (Ours)</strong></td>
+            <td><strong>1.38</strong></td><td><strong>3.27</strong></td><td><strong>35.41</strong></td>
+            <td><strong>2.18</strong></td><td><strong>4.32</strong></td><td><strong>0.241</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Speech Editing -->
+    <h3 class="subsection-title" id="speech-results">Editor Generalization: Speech Editing (RealEdit Benchmark)</h3>
+    <p class="table-note">
+      Cross-domain generalization on the RealEdit benchmark. Using transcript conditioning alone and without any
+      architecture changes, the MMDiT editor handles word-level insertion, deletion, and substitution.
+      QuarkAudio-Edit attains the highest speaker similarity (SpkSIM 0.9752) and the lowest WER among all
+      generative editors except CosyEdit (4.95% vs. 4.50%), while its UTMOS (3.46) surpasses the ground truth (3.38).
+    </p>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>WER (%) &darr;</th>
+            <th>SpkSIM &uarr;</th>
+            <th>MOSNet &uarr;</th>
+            <th>UTMOS &uarr;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>GroundTruth</td><td>6.06</td><td>&mdash;</td><td>3.34</td><td>3.38</td></tr>
+          <tr><td>VoiceCraft</td><td>6.55</td><td>0.9712</td><td>3.18</td><td>3.31</td></tr>
+          <tr><td>Step-Audio-EditX</td><td>10.76</td><td>0.9588</td><td><strong>3.94</strong></td><td><strong>3.89</strong></td></tr>
+          <tr><td>MiMo-Audio</td><td>16.86</td><td>0.9371</td><td>3.48</td><td>3.38</td></tr>
+          <tr><td>Ming-UniAudio</td><td>9.98</td><td>0.9670</td><td>3.13</td><td>3.18</td></tr>
+          <tr><td>CosyEdit</td><td><strong>4.50</strong></td><td>0.9734</td><td>3.19</td><td>3.30</td></tr>
+          <tr class="ours-row">
+            <td><strong>QuarkAudio-Edit (ours)</strong></td>
+            <td>4.95</td>
+            <td><strong>0.9752</strong></td>
+            <td>3.32</td>
+            <td>3.46</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- MMAE Benchmark -->
+    <h3 class="subsection-title">External Benchmark Generalization (MMAE, Overall)</h3>
+    <p class="table-note">
+      Evaluation on the MMAE benchmark. IFR: instruction following rate; CR: content retention; EMR: exact match rate.
+      QuarkAudio-Edit achieves the highest instruction following rate (IFR 51.85%), surpassing Audio-Omni (50.73%)
+      and UNISON (44.89%). Content retention (CR 59.45%) remains competitive: the gap to UNISON (66.43%) reflects
+      more aggressive instruction compliance, as confirmed by the anti-correlated Identity baseline (CR 94.13%, IFR 27.37%).
+    </p>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>IFR &uarr;</th>
+            <th>CR &uarr;</th>
+            <th>EMR &uarr;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Identity</td><td>27.37</td><td>94.13</td><td>&mdash;</td></tr>
+          <tr><td>Noise</td><td>32.08</td><td>15.68</td><td>&mdash;</td></tr>
+          <tr><td>Ming-UniAudio</td><td>29.82</td><td>52.71</td><td>3.20</td></tr>
+          <tr><td>SmartDJ w/o planner</td><td>38.20</td><td>55.41</td><td>4.62</td></tr>
+          <tr><td>SmartDJ w/ planner</td><td>42.26</td><td>48.33</td><td>3.12</td></tr>
+          <tr><td>UNISON</td><td>44.89</td><td><strong>66.43</strong></td><td>4.60</td></tr>
+          <tr><td>Audio-Omni</td><td>50.73</td><td>56.93</td><td><strong>4.99</strong></td></tr>
+          <tr class="ours-row">
+            <td><strong>QuarkAudio-Edit (ours)</strong></td>
+            <td><strong>51.85</strong></td>
+            <td>59.45</td>
+            <td>4.73</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Key Findings -->
+    <h3 class="subsection-title">Key Ablation Findings</h3>
+    <p class="table-note">
+      From the component and schedule ablations, four findings emerge:
+    </p>
+    <div class="ablation-grid">
+      <div class="ablation-card">
+        <div class="ablation-label">Progressive vs. Joint RL</div>
+        <div class="ablation-value">FAD 3.27</div>
+        <div class="ablation-desc">Progressive schedule beats joint training (4.02)</div>
+      </div>
+      <div class="ablation-card">
+        <div class="ablation-label">S1: CoT reasoning</div>
+        <div class="ablation-value">IS &uarr;3.96</div>
+        <div class="ablation-desc">Largest gain in semantic quality (3.71 &rarr; 3.96)</div>
+      </div>
+      <div class="ablation-card">
+        <div class="ablation-label">S2: audio fidelity</div>
+        <div class="ablation-value">FAD 4.12</div>
+        <div class="ablation-desc">Most effective spectral-distortion reduction (4.62 &rarr; 4.12)</div>
+      </div>
+      <div class="ablation-card">
+        <div class="ablation-label">RAG retrieval</div>
+        <div class="ablation-value">+9.8%</div>
+        <div class="ablation-desc">Relative FAD increase without RAG (3.59 vs. 3.27)</div>
+      </div>
+    </div>
+
+    <!-- Inference Efficiency -->
+    <h3 class="subsection-title">Inference Efficiency Analysis</h3>
+    <p class="table-note">
+      The full pipeline requires 9.85 s per 10 s sample on a single A100:
+      ALM planning ~2.1 s (21.3%), RAG retrieval 0.3 s (3.0%), MMDiT generation (20 NFE) 7.1 s (72.1%),
+      and encoding/post-processing 0.35 s (3.6%). Compared with AudioEditor (42.51 s) and MMEdit (19.28 s),
+      the single-pass design achieves 4.3&times; and 2.0&times; speedups; consistency distillation can further
+      reduce NFE to 4&ndash;6 steps. This latency suits offline creative workflows such as podcast post-processing.
+    </p>
+
+    <!-- RAG Robustness -->
+    <h3 class="subsection-title">RAG Retrieval Robustness</h3>
+    <p class="table-note">
+      The planner incorporates graceful degradation: when maximum cosine similarity falls below &tau; = 0.6,
+      the system reverts to zero-shot planning. Without RAG the model achieves FAD 3.59 (9.8% relative increase over 3.27).
+      The 550K+ index spans six atomic operation types, providing sufficient coverage for common patterns;
+      for rare long-tail compositions, performance degrades gracefully since the ALM retains decomposition
+      capability independent of retrieval quality.
+    </p>
+
+    <!-- Spectrogram Comparison -->
+    <h3 class="subsection-title">Spectrogram Comparison: Non-Edited Region Preservation</h3>
+    <p class="table-note">
+      Log-magnitude spectrograms (44.1 kHz, mono) comparing QuarkAudio-Edit against baselines across all six atomic operations.
+      Two consistent observations: (1) QuarkAudio-Edit maintains spectral structure of non-target regions with high fidelity&mdash;background
+      textures, harmonic patterns, and energy distributions remain intact. Baselines introduce visible global distortion or spectral smearing.
+      (2) Edited regions closely match ground truth in both spectral shape and temporal alignment.
+    </p>
+
+    <div class="spectrogram-figures">
+      <div class="spec-figure">
+        <img src="assets/images/spectrogram_content.png"
+             alt="Spectrogram comparison for content-level operations (Add, Remove, Replace)"
+             loading="lazy"
+             style="width:100%; border-radius:8px; border:1px solid var(--c-border);"
+             onerror="handleImageError(this, 'Figure 9 · Content-Level Spectrogram Comparison')" />
+        <p class="figure-caption">
+          <strong>Figure 9.</strong> Content-level operations. Row 1 (Add): &ldquo;Add the sound of Heartbeat singing&rdquo;&mdash;QuarkAudio-Edit
+          inserts the target event while preserving the original background. Row 2 (Remove): &ldquo;Remove the sound of Harmonica and singing&rdquo;&mdash;clean
+          suppression without spectral holes. Row 3 (Replace): &ldquo;Replace Whistle blowing with Baby crying&rdquo;&mdash;substitution while maintaining non-target content.
+        </p>
+      </div>
+      <div class="spec-figure" style="margin-top:24px;">
+        <img src="assets/images/spectrogram_signal.png"
+             alt="Spectrogram comparison for signal-level operations (Speed, Loudness, Order)"
+             loading="lazy"
+             style="width:100%; border-radius:8px; border:1px solid var(--c-border);"
+             onerror="handleImageError(this, 'Figure 10 · Signal-Level Spectrogram Comparison')" />
+        <p class="figure-caption">
+          <strong>Figure 10.</strong> Signal-level operations. Row 1 (Speed): &ldquo;Slow down the sound of Coin dropping, Rustling&rdquo;&mdash;correct
+          time-stretching while preserving spectral characteristics. Row 2 (Loudness): &ldquo;Turn up the volume of Livestock vocalizing&rdquo;&mdash;amplification
+          without clipping or artifacts. Row 3 (Order): &ldquo;Swap the order of two audio segments&rdquo;&mdash;temporal reordering with segment integrity preserved.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAILURE CASES & LIMITATIONS ============ -->
+<section id="failures" class="section">
+  <div class="container">
+    <h2 class="section-title">Failure Cases and Limitations</h2>
+    <p class="section-lead">
+      Compare source and failed output, then read the expected edit, observed behavior,
+      and hypotheses for what went wrong.
+    </p>
+
+    <!-- Failure Category Summary -->
+    <div class="failure-summary">
+      <div class="failure-summary-card">
+        <div class="fs-icon fs-icon-cot"><i class="bi bi-chat-square-text"></i></div>
+        <div class="fs-label">Ambiguous phrasing</div>
+        <div class="fs-stage">Stage: <code>CoT Planner</code></div>
+      </div>
+      <div class="failure-summary-card">
+        <div class="fs-icon fs-icon-rag"><i class="bi bi-search"></i></div>
+        <div class="fs-label">Long-tail retrieval miss</div>
+        <div class="fs-stage">Stage: <code>RAG Index</code></div>
+      </div>
+      <div class="failure-summary-card">
+        <div class="fs-icon fs-icon-blend"><i class="bi bi-soundwave"></i></div>
+        <div class="fs-label">Unnatural overlay</div>
+        <div class="fs-stage">Stage: <code>MMDiT Editor</code></div>
+      </div>
+    </div>
+
+    <!-- Failure list rendered by JS -->
+    <div class="failure-list" id="failure-list">
+      <!-- Cards injected by JS from FAILURE_CASES -->
+    </div>
+
+    <!-- Roadmap -->
+    <div class="roadmap">
+      <h3 class="subsection-title" style="margin-top:0;">
+        <i class="bi bi-compass"></i> Directions for Future Improvement
+      </h3>
+      <p style="color:var(--c-text-muted); margin-bottom:18px;">
+        The failure modes above motivate the following research directions:
+      </p>
+      <div class="roadmap-grid">
+        <div class="roadmap-card">
+          <div class="roadmap-tag roadmap-tag-cot">R1 &middot; Planner Robustness</div>
+          <p>
+            Augment training with automatic instruction paraphrases
+            (covering idiomatic, negated, and hedged phrasings) and add a
+            paraphrase-invariance reward in Stage-1 GRPO to encourage
+            semantically equivalent instructions to yield identical atomic plans.
+          </p>
+        </div>
+        <div class="roadmap-card">
+          <div class="roadmap-tag roadmap-tag-rag">R2 &middot; Long-Tail Coverage</div>
+          <p>
+            Expand the RAG index beyond the current 550K entries with rare-event
+            corpora (FSD50K, Clotho-Detail). Replace the dense-only retriever
+            with a hybrid dense + BM25 scheme so that uncommon
+            sound-event terms are not dominated by embedding co-occurrence.
+          </p>
+        </div>
+        <div class="roadmap-card">
+          <div class="roadmap-tag roadmap-tag-edit">R3 &middot; Event-Level Control</div>
+          <p>
+            Introduce event-level mask supervision from a frozen
+            sound-event detector during MMDiT training, plus an attention
+            regularizer that penalizes non-target events being altered, to
+            address dense-scene confusion.
+          </p>
+        </div>
+        <div class="roadmap-card">
+          <div class="roadmap-tag roadmap-tag-blend">R4 &middot; Natural Blending</div>
+          <p>
+            Add an acoustic-scene prior (room impulse response + SNR
+            distribution learned from AudioSet) and a loudness-aware reward
+            to Stage-2 GRPO, so that inserted events match the reverberation
+            and level profile of the source scene.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ CITATION ============ -->
+<section id="citation" class="section">
+  <div class="container">
+    <h2 class="section-title">Citation</h2>
+    <div class="bibtex-box">
+      <button class="copy-btn" type="button" id="copy-citation">Copy</button>
+      <pre id="bibtex">@unpublished{quarkaudioedit,
+  title     = {{QuarkAudio-Edit}: Text-Guided Audio Editing with
+               Retrieval-Augmented Atomic Planning and
+               Progressive Reinforcement Learning},
+  author    = {Anonymous Authors},
+  note      = {Anonymous manuscript under review}
+}</pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer">
+  <div class="container">
+    <p>
+      QuarkAudio-Edit &middot; Listening-room design inspired by <a href="https://jctian98.github.io/longcap/">LongCap</a>.
+    </p>
+  </div>
+</footer>
+
+<!-- Scripts -->
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/listening.js"></script>
+</body>
+</html>
