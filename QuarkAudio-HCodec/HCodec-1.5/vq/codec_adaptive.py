@@ -1,5 +1,5 @@
 '''
-API about dynmaic frame rate is implemented based on
+API about dynamic frame rate is implemented based on
 [FlexiCodec](https://github.com/amphionspace/FlexiCodec) and [VARSTok](https://github.com/FunAudioLLM/FunResearch/tree/main/VARSTok)
 '''
 

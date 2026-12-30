@@ -30,7 +30,7 @@
 
 | Task | Full Name | Status | Description |
 |------|-----------|--------|-------------|
-| **SR** | Speech Restoration | ✅ Stable | General-purpose denoising and clarity improvemen (e.g., noise, reverb, packet loss) |
+| **SR** | Speech Restoration | ✅ Stable | General-purpose denoising and clarity improvement (e.g., noise, reverb, packet loss) |
 | **TSE** | Target Speaker Extraction | ✅ Stable | Extract target speaker using reference enrollment audio |
 | **SS** | Speech Separation | ✅ Stable | Separate mixed speakers or sound sources |
 | **AEC** | Acoustic Echo Cancellation | ⏳ Developing | Coming soon in next release |
@@ -43,7 +43,7 @@
 
 ```bash
 git clone https://github.com/alibaba/unified-audio.git
-cd QuarkAudio-UniSE
+cd unified-audio/QuarkAudio-UniSE
 ```
 
 ### 2. Create a Conda environment and install dependencies

@@ -41,7 +41,7 @@
 
 ```bash
 git clone https://github.com/alibaba/unified-audio.git
-cd QuarkAudio-HCodec/HCodec-spatial
+cd unified-audio/QuarkAudio-HCodec/HCodec-spatial
 ```
 
 ### 2. Install Dependencies
@@ -152,4 +152,4 @@ HCodec-spatial/
 
 ## License
 
-This project is licensed under the Apache License 2.0. See the [LICENSE](../LICENSE) file for details.
+This project is licensed under the Apache License 2.0. See the [LICENSE](../../LICENSE) file for details.
