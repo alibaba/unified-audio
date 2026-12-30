@@ -1,6 +1,6 @@
 # HCodec-1.5 with adaptive frame rate
 ## Installation
-1. Install dependencies from requirement.txt via pypi
+1. Install dependencies from requirements.txt via pypi
 2. Download pretrained weights from Huggingface &#x1F917;: [QuarkAudio/HCodec-1.5-adaptive](https://huggingface.co/QuarkAudio/HCodec-1.5-adaptive) and save them to ./checkpoints/ 
 3. confirm the `ckpt_path` in file `conf/config_adaptive_v3.yaml` is valid
 
@@ -46,8 +46,8 @@ python audio_tokenizer.py
   manual_threshold: 0.6 # set to a fixed value when evaluate specific threshold
 ```
 
-## 😘 Acknowlegement
-We would like to thank the great work of following projects:
+## 😘 Acknowledgement
+We would like to thank the great work of the following projects:
 
 - The adaptive mechanism implementation is based on the work from [FlexiCodec](https://github.com/amphionspace/FlexiCodec) and [VARSTok](https://github.com/FunAudioLLM/FunResearch/tree/main/VARSTok).
 - Transformer implementation is based on the work from [Mimi Codec](https://github.com/kyutai-labs/moshi)

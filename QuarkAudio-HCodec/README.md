@@ -26,7 +26,7 @@
 - 🎧 **Spatial Audio (H-Codec-Spatial)**: Supports stereo encoding/decoding and mono-to-stereo spatialization conditioned on spatial metadata (azimuth, elevation, distance).
 - 🌍 **Unified Foundation**: Designed as a core component for multimodal LLMs, supporting diverse downstream tasks: TTS, VC, Editing, TTA, SE, and more.
 
-📄 **Paper**: [arXiv:2510.26372](https://arxiv.org/pdf/2512.20151) | 🤗 **Model**: [Hugging Face Spaces](https://huggingface.co/QuarkAudio/QuarkAudio-HCodec/)
+📄 **Paper**: [arXiv:2512.20151](https://arxiv.org/pdf/2512.20151) | 🤗 **Model**: [Hugging Face Spaces](https://huggingface.co/QuarkAudio/QuarkAudio-HCodec/)
 
 ---
 
@@ -70,7 +70,7 @@ pip install -r requirements.txt -->
 
 ```bash
 git clone https://github.com/alibaba/unified-audio.git
-cd QuarkAudio-HCodec
+cd unified-audio/QuarkAudio-HCodec
 ```
 
 ### 2. Create a Conda environment and install dependencies
